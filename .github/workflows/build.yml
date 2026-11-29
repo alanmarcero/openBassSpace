@@ -156,13 +156,19 @@ jobs:
           fetch-depth: 0
       - name: Detect UI changes
         id: ui
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
         run: |
-          before="${{ github.event.before }}"
-          if [ "$before" = "0000000000000000000000000000000000000000" ]; then
+          if [[ ! "$BEFORE_SHA" =~ ^[0-9a-fA-F]{40}$ || ! "$HEAD_SHA" =~ ^[0-9a-fA-F]{40}$ ]]; then
+            echo "Refusing to compare an unexpected commit SHA."
+            exit 1
+          fi
+          if [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if git diff --name-only "$before" "${{ github.sha }}" | grep -qE '^(Source|assets|Tools|tools|Tests)/'; then
+          if git diff --name-only "$BEFORE_SHA" "$HEAD_SHA" | grep -qE '^(Source|assets|Tools|tools|Tests)/'; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"

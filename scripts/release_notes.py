@@ -84,9 +84,9 @@ def strip_trailers(message):
     return "\n".join(lines).strip()
 
 
-def tag_message(tag):
+def tag_message(ref):
     result = subprocess.run(
-        ["git", "for-each-ref", f"refs/tags/{tag}", "--format=%(contents)"],
+        ["git", "for-each-ref", ref, "--format=%(contents)"],
         check=False,
         capture_output=True,
         text=True,
@@ -97,18 +97,29 @@ def tag_message(tag):
     return strip_trailers(result.stdout)
 
 
-def notes_for(tag, root=Path(".")):
+def notes_for(tag, ref, root=Path(".")):
     section = read_changelog(root, version_of(tag))
     if section:
         return section
-    return tag_message(tag)
+    return tag_message(ref)
 
 
 def main():
-    if len(sys.argv) != 2 or not sys.argv[1].strip():
-        sys.stderr.write("usage: release_notes.py <tag>\n")
+    tag = sys.argv[1].strip() if len(sys.argv) == 2 else ""
+    if re.fullmatch(r"v\d+\.\d+\.\d+", tag) is None:
+        sys.stderr.write("usage: release_notes.py <vX.Y.Z>\n")
         raise SystemExit(2)
-    text = notes_for(sys.argv[1].strip())
+    ref = f"refs/tags/{tag}"
+    resolved = subprocess.run(
+        ["git", "rev-parse", "--verify", "--end-of-options", ref],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if resolved.returncode != 0:
+        sys.stderr.write(f"{tag} is not a release tag in this repository\n")
+        raise SystemExit(resolved.returncode or 1)
+    text = notes_for(tag, ref)
     if text:
         sys.stdout.write(text)
         if not text.endswith("\n"):
