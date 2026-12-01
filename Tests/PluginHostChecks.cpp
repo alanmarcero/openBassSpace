@@ -189,12 +189,75 @@ static int captureFactoryPreview(const juce::String& outPath) {
     return 0;
 }
 
+static void testMidiCc() {
+    BassSpaceProcessor processor;
+    require(processor.acceptsMidi(), "The effect must advertise MIDI input");
+    juce::ValueTree root("OpenBassSpaceState");
+    root.appendChild(processor.parameters.copyState(), nullptr);
+    juce::ValueTree mappings("MidiCcMappings"), mapping("Mapping");
+    mapping.setProperty("id", "upper_width", nullptr);
+    mapping.setProperty("cc", 127, nullptr);
+    mappings.appendChild(mapping, nullptr);
+    root.appendChild(mappings, nullptr);
+    juce::MemoryBlock state;
+    juce::AudioProcessor::copyXmlToBinary(*root.createXml(), state);
+    processor.setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+    juce::MemoryBlock saved;
+    processor.getStateInformation(saved);
+    const auto xml = juce::AudioProcessor::getXmlFromBinary(saved.getData(), static_cast<int>(saved.getSize()));
+    const auto reloaded = juce::ValueTree::fromXml(*xml).getChildWithName("MidiCcMappings").getChild(0);
+    require(reloaded.getProperty("id").toString() == "upper_width" && static_cast<int>(reloaded.getProperty("cc")) == 127,
+            "A MIDI CC mapping must survive a session round trip");
+    processor.prepareToPlay(48000, 128);
+    juce::AudioBuffer<float> audio(2, 128);
+    audio.clear();
+    juce::MidiBuffer cc;
+    cc.addEvent(juce::MidiMessage::controllerEvent(4, 127, 0), 64);
+    processor.processBlock(audio, cc);
+    require(std::abs(processor.currentUpperWidth()) < 0.01f, "MIDI CC does not reach the shaper");
+    require(std::abs(processor.parameters.getRawParameterValue("upper_width")->load() - 100.0f) < 0.01f,
+            "MIDI CC must preserve the host parameter value");
+
+    BassSpaceEditor editor(processor);
+    editor.refreshDisplay();
+    auto* upperWidth = findSlider(editor, "Upper width");
+    require(upperWidth != nullptr && std::abs(upperWidth->getValue()) < 0.01, "The control does not mirror MIDI");
+    processor.midiCc.assignCc("upper_width", -1);
+    editor.refreshDisplay();
+    require(std::abs(upperWidth->getValue() - 100.0) < 0.01, "Clearing a MIDI assignment must restore the host display");
+
+    auto* bypass = dynamic_cast<juce::Button*>(findById(editor, "bypassButton"));
+    require(bypass != nullptr, "The host bypass is missing");
+    struct StateListener final : juce::AudioProcessorListener {
+        void audioProcessorParameterChanged(juce::AudioProcessor*, int, float) override {}
+        void audioProcessorChanged(juce::AudioProcessor*, const ChangeDetails& change) override {
+            stateChanges += change.nonParameterStateChanged ? 1 : 0;
+        }
+        int stateChanges = 0;
+    } listener;
+    processor.addListener(&listener);
+    constexpr int cc23MenuItem = 10000 + 23 + 1;
+    processor.midiCc.applyMenuItem("bypass", cc23MenuItem);
+    processor.midiCc.applyMenuItem("bypass", cc23MenuItem);
+    processor.removeListener(&listener);
+    require(listener.stateChanges == 1, "A changed CC assignment must notify the host exactly once");
+    cc.clear();
+    cc.addEvent(juce::MidiMessage::controllerEvent(4, 23, 127), 64);
+    processor.processBlock(audio, cc);
+    editor.refreshDisplay();
+    require(bypass->getToggleState(), "Host bypass does not mirror MIDI");
+    bypass->setToggleState(false, juce::sendNotificationSync);
+    editor.refreshDisplay();
+    require(!bypass->getToggleState() && !processor.currentBypass(), "The bypass click must override MIDI when it returns to the host value");
+}
+
 int main(int argc, char** argv) {
     juce::ScopedJuceInitialiser_GUI gui;
     if (argc > 1 && juce::String(argv[1]) == "--preview") {
         const juce::String outPath = argc > 2 ? juce::String(argv[2]) : "docs/screenshots/preview.png";
         return captureFactoryPreview(outPath);
     }
+    testMidiCc();
     BassSpaceProcessor p;
     p.setRateAndBufferSizeDetails(48000, 256);
     p.prepareToPlay(48000, 256);

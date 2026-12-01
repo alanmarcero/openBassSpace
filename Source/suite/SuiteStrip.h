@@ -1,5 +1,6 @@
 #pragma once
 
+#include "MidiCcControls.h"
 #include "PresetLibrary.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -37,6 +38,10 @@ public:
             return;
         }
         juce::TextButton::mouseDown(e);
+    }
+
+    void mouseDrag(const juce::MouseEvent& e) override {
+        if (!e.mods.isPopupMenu()) juce::TextButton::mouseDrag(e);
     }
 };
 
@@ -109,10 +114,11 @@ public:
 // Compact undo, A/B, bypass, and preset controls. Colours match the openBassSpace faceplate.
 class SuiteStrip : public juce::Component {
 public:
-    SuiteStrip(juce::AudioProcessorValueTreeState& state, const juce::String& bypassParameterId);
+    SuiteStrip(juce::AudioProcessorValueTreeState& state, MidiCcMapping& mapping, const juce::String& bypassParameterId);
 
     void setActions(SuiteActions actions);
     void refresh();
+    juce::Button& bypassControl() noexcept { return bypassButton_; }
     void paint(juce::Graphics& g) override;
     void resized() override;
 
@@ -132,7 +138,7 @@ private:
     DropdownButton presetButton_{"Presets"};
     juce::TextButton previousPreset_{"<"};
     juce::TextButton nextPreset_{">"};
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> bypassAttachment_;
+    std::unique_ptr<MidiCcButtonAttachment> bypassAttachment_;
 };
 
 } // namespace alanmarcero::suite

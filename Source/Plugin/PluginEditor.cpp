@@ -178,10 +178,15 @@ void FineSlider::mouseDown(const juce::MouseEvent& e) {
 
 // Shift scales each mouse step, so a Shift change mid-drag does not jump the value.
 void FineSlider::mouseDrag(const juce::MouseEvent& e) {
+    if (e.mods.isPopupMenu()) return;
     const float speed = e.mods.isShiftDown() ? 0.1f : 1.0f;
     dragPosition_ += (e.position - lastMouse_) * speed;
     lastMouse_ = e.position;
     juce::Slider::mouseDrag(e.withNewPosition(dragPosition_));
+}
+
+void FineSlider::mouseDoubleClick(const juce::MouseEvent& e) {
+    if (!e.mods.isPopupMenu()) juce::Slider::mouseDoubleClick(e);
 }
 
 void FineSlider::mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel) {
@@ -240,7 +245,7 @@ void FineSlider::childrenChanged() {
 BassSpaceEditor::BassSpaceEditor(BassSpaceProcessor& p)
     : AudioProcessorEditor(p),
       processor_(p),
-      suiteStrip_(p.parameters, bass_space::params::kBypass),
+      suiteStrip_(p.parameters, p.midiCc, bass_space::params::kBypass),
       presetBrowser_(p.presetLibrary(),
                      [this] { return processor_.currentParameterValues(); },
                      [this](const alanmarcero::suite::PresetEntry& entry) {
@@ -339,18 +344,12 @@ BassSpaceEditor::BassSpaceEditor(BassSpaceProcessor& p)
         processor_.parameters, bass_space::params::kSubDrive, subDriveSlider_);
     upperTiltAttachment_ = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
         processor_.parameters, bass_space::params::kUpperTilt, upperTiltSlider_);
-    soloLowAttachment_ = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
-        processor_.parameters, bass_space::params::kSoloLow, soloLowButton_);
-    slopeAttachment_ = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
-        processor_.parameters, bass_space::params::kSlope, slopeButton_);
-    slopeButton_.onStateChange = [this] {
-        const auto slope = processor_.parameters.getParameter(bass_space::params::kSlope)->getCurrentValueAsText();
-        slopeButton_.setButtonText("Slope " + slope);
-        slopeButton_.setTitle("Slope " + slope);
-    };
-    slopeButton_.onStateChange();
-    ellipticalAttachment_ = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
-        processor_.parameters, bass_space::params::kElliptical, ellipticalButton_);
+    soloLowAttachment_ = std::make_unique<MidiCcButtonAttachment>(
+        processor_.parameters, processor_.midiCc, bass_space::params::kSoloLow, soloLowButton_);
+    slopeAttachment_ = std::make_unique<MidiCcButtonAttachment>(
+        processor_.parameters, processor_.midiCc, bass_space::params::kSlope, slopeButton_);
+    ellipticalAttachment_ = std::make_unique<MidiCcButtonAttachment>(
+        processor_.parameters, processor_.midiCc, bass_space::params::kElliptical, ellipticalButton_);
 
     const auto bindSliderMenu = [this](FineSlider& slider, juce::Label& label, const char* paramId) {
         slider.onPopupMenu = [this, &slider, paramId] { showParamLockMenu(paramId, slider); };
@@ -480,6 +479,7 @@ bool BassSpaceEditor::keyPressed(const juce::KeyPress& key) {
 }
 
 void BassSpaceEditor::refreshDisplay() {
+    refreshMidiCcControl(suiteStrip_.bypassControl(), bass_space::params::kBypass, processor_.parameters, processor_.midiCc);
     updateMeter();
     suiteStrip_.refresh();
 
@@ -507,9 +507,14 @@ void BassSpaceEditor::refreshDisplay() {
         repaint(ringArea_);
     }
 
-    const auto slope = processor_.parameters.getParameter(bass_space::params::kSlope)->getCurrentValueAsText();
+    const auto slope = processor_.parameters.getParameter(bass_space::params::kSlope)->getText(processor_.currentLr8Slope() ? 1.0f : 0.0f, 0);
+    const auto slopeLabel = "Slope " + slope;
+    if (slopeButton_.getButtonText() != slopeLabel) {
+        slopeButton_.setButtonText(slopeLabel);
+        slopeButton_.setTitle(slopeLabel);
+    }
     const juce::String split = processor_.currentElliptical() ? "  |  Side-only split" : "";
-    const auto footer = "Slope " + slope + split + "  |  Velvet stereoize";
+    const auto footer = slopeLabel + split + "  |  Velvet stereoize";
     if (footer != footerText_) {
         footerText_ = footer;
         repaint(footerArea_);
@@ -544,7 +549,8 @@ void BassSpaceEditor::updateMeter() {
         value->setText(text, juce::dontSendNotification);
         value->setColour(juce::Label::textColourId, colour);
     }
-    const auto crossover = processor_.parameters.getParameter(bass_space::params::kFrequency)->getCurrentValueAsText();
+    const auto* frequency = processor_.parameters.getParameter(bass_space::params::kFrequency);
+    const auto crossover = frequency->getText(frequency->convertTo0to1(processor_.currentFrequency()), 0);
     bassCorrelationLabel_.setText("Below " + crossover, juce::dontSendNotification);
 }
 
@@ -571,6 +577,10 @@ void BassSpaceEditor::showParamLockMenu(const juce::String& paramId, juce::Compo
         menu.addItem(2, "Unlock all parameters");
     }
 
+    juce::PopupMenu cc;
+    processor_.midiCc.addMenuItems(cc, paramId);
+    menu.addSubMenu("MIDI CC", cc);
+
     juce::Component::SafePointer<BassSpaceEditor> safeThis(this);
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&target),
                        [safeThis, paramId](int result) {
@@ -582,6 +592,8 @@ void BassSpaceEditor::showParamLockMenu(const juce::String& paramId, juce::Compo
                                safeThis->refreshDisplay();
                            } else if (result == 2) {
                                safeThis->processor_.unlockAllParams();
+                               safeThis->refreshDisplay();
+                           } else if (safeThis->processor_.midiCc.applyMenuItem(paramId, result)) {
                                safeThis->refreshDisplay();
                            }
                        });
@@ -608,6 +620,7 @@ void BassSpaceEditor::syncLockIndicators() {
     };
 
     for (const auto& [paramId, control] : controls) {
+        refreshMidiCcControl(*control, paramId, processor_.parameters, processor_.midiCc);
         const bool locked = processor_.isParamLocked(paramId);
         if (static_cast<bool>(control->getProperties().getWithDefault("paramLocked", false)) != locked) {
             control->getProperties().set("paramLocked", locked);

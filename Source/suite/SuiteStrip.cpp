@@ -307,7 +307,7 @@ const PresetEntry* PresetBrowser::selected() const {
     return &shown_[static_cast<size_t>(row)];
 }
 
-SuiteStrip::SuiteStrip(juce::AudioProcessorValueTreeState& state, const juce::String& bypassParameterId) {
+SuiteStrip::SuiteStrip(juce::AudioProcessorValueTreeState& state, MidiCcMapping& mapping, const juce::String& bypassParameterId) {
     for (juce::TextButton* button : std::initializer_list<juce::TextButton*>{
              &undoButton_, &redoButton_, &aButton_, &bButton_, &copyAtoB_, &copyBtoA_,
              &bypassButton_, &presetButton_, &previousPreset_, &nextPreset_ }) {
@@ -361,8 +361,8 @@ SuiteStrip::SuiteStrip(juce::AudioProcessorValueTreeState& state, const juce::St
             actions_.onBypassPopupMenu(bypassButton_);
         }
     };
-    bypassAttachment_ = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
-        state, bypassParameterId, bypassButton_);
+    bypassAttachment_ = std::make_unique<MidiCcButtonAttachment>(
+        state, mapping, bypassParameterId, bypassButton_);
     refresh();
 }
 

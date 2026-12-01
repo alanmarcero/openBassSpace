@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 #include "FactoryPresets.h"
 #include "PluginEditor.h"
+#include "MidiCcSpans.h"
 #include <algorithm>
 #include <cmath>
 
@@ -89,7 +90,7 @@ void BassSpaceProcessor::reset() {
     artworkClock_.reset();
     shaper_.reset();
     outputCeilingGuard_.reset();
-    const float decibels = outputDbParam_ != nullptr ? outputDbParam_->load(std::memory_order_relaxed) : 0.0f;
+    const float decibels = outputDbParam_ != nullptr ? midiCc.valueFor(outputDbParam_) : 0.0f;
     outputGain_.setCurrentAndTargetValue(juce::Decibels::decibelsToGain(decibels));
     bypassMix_.setCurrentAndTargetValue(currentBypass() ? 0.0f : 1.0f);
     correlationMeter_.reset();
@@ -116,7 +117,7 @@ void BassSpaceProcessor::processBlockBypassed(juce::AudioBuffer<float>& buffer, 
     processAudio(buffer, midi, true);
 }
 
-void BassSpaceProcessor::processAudio(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& /*midi*/, bool forceBypass) {
+void BassSpaceProcessor::processAudio(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi, bool forceBypass) {
     juce::ScopedNoDenormals noDenormals;
 
     const int numChannels = buffer.getNumChannels();
@@ -135,6 +136,15 @@ void BassSpaceProcessor::processAudio(juce::AudioBuffer<float>& buffer, juce::Mi
         buffer.clear(i, 0, numSamples);
     }
 
+    renderMidiCcSpans(midi, numSamples, midiCc, [this, &buffer, forceBypass](int start, int count) {
+        processRange(buffer, forceBypass, start, count);
+    });
+    correlation_.store(correlationMeter_.fullBand(), std::memory_order_relaxed);
+    bassCorrelation_.store(correlationMeter_.lowBand(), std::memory_order_relaxed);
+}
+
+void BassSpaceProcessor::processRange(juce::AudioBuffer<float>& buffer, bool forceBypass, int start, int count) {
+    const int numChannels = buffer.getNumChannels();
     const int maxSliceSamples = dryBuffer_.getNumSamples();
     if (dryBuffer_.getNumChannels() < std::min(2, numChannels) || maxSliceSamples <= 0) {
         return;
@@ -157,18 +167,19 @@ void BassSpaceProcessor::processAudio(juce::AudioBuffer<float>& buffer, juce::Mi
     shaper_.setUpperTiltDb(currentUpperTilt());
     shaper_.setSoloLow(currentSoloLow());
 
-    const float decibels = outputDbParam_ != nullptr ? outputDbParam_->load(std::memory_order_relaxed) : 0.0f;
+    const float decibels = outputDbParam_ != nullptr ? midiCc.valueFor(outputDbParam_) : 0.0f;
     outputGain_.setTargetValue(juce::Decibels::decibelsToGain(decibels));
     const bool bypassTarget = forceBypass || currentBypass();
     bypassMix_.setTargetValue(bypassTarget ? 0.0f : 1.0f);
     const bool mixBypass = bypassTarget || bypassMix_.isSmoothing();
 
     const int activeChannels = std::min(2, numChannels);
-    const bool hasStereoInput = numChannels > 1 && totalNumInputChannels > 1;
+    const bool hasStereoInput = numChannels > 1 && getTotalNumInputChannels() > 1;
     correlationMeter_.setCrossover(freq, slopeMode);
 
-    for (int offset = 0; offset < numSamples; offset += maxSliceSamples) {
-        const int sliceSamples = std::min(maxSliceSamples, numSamples - offset);
+    const int end = start + count;
+    for (int offset = start; offset < end; offset += maxSliceSamples) {
+        const int sliceSamples = std::min(maxSliceSamples, end - offset);
         for (int channel = 0; channel < activeChannels; ++channel) {
             dryBuffer_.copyFrom(channel, 0, buffer, channel, offset, sliceSamples);
         }
@@ -196,8 +207,6 @@ void BassSpaceProcessor::processAudio(juce::AudioBuffer<float>& buffer, juce::Mi
             correlationMeter_.process(leftValue, channels[1] != nullptr ? channels[1][sample] : leftValue);
         }
     }
-    correlation_.store(correlationMeter_.fullBand(), std::memory_order_relaxed);
-    bassCorrelation_.store(correlationMeter_.lowBand(), std::memory_order_relaxed);
 }
 
 juce::AudioProcessorEditor* BassSpaceProcessor::createEditor() {
@@ -447,6 +456,10 @@ void BassSpaceProcessor::getStateInformation(juce::MemoryBlock& destination) {
             }
         }
     }
+    juce::ValueTree metadata("Metadata");
+    midiCc.writeState(metadata);
+    if (auto xml = metadata.getChild(0).createXml())
+        root.addChildElement(xml.release());
     copyXmlToBinary(root, destination);
 }
 
@@ -482,6 +495,7 @@ void BassSpaceProcessor::setStateInformation(const void* data, int sizeInBytes) 
 
     if (xmlState->hasTagName(parameters.state.getType())) {
         unlockAllParams();
+        midiCc.restoreState({});
         restoreParameterTree(juce::ValueTree::fromXml(*xmlState));
         activeSlot_ = 0;
         currentProgram_ = 0;
@@ -501,6 +515,7 @@ void BassSpaceProcessor::setStateInformation(const void* data, int sizeInBytes) 
         restoreParameterTree(juce::ValueTree::fromXml(*parameterXml));
     }
 
+    midiCc.restoreState(juce::ValueTree::fromXml(*xmlState));
     unlockAllParams();
     if (auto* lockedXml = xmlState->getChildByName("LockedParams")) {
         for (auto* child = lockedXml->getFirstChildElement(); child != nullptr; child = child->getNextElement()) {

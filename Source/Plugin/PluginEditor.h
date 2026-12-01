@@ -20,6 +20,7 @@ class FineSlider final : public juce::Slider {
 public:
     void mouseDown(const juce::MouseEvent& e) override;
     void mouseDrag(const juce::MouseEvent& e) override;
+    void mouseDoubleClick(const juce::MouseEvent& e) override;
     void mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel) override;
     bool keyPressed(const juce::KeyPress& key) override;
     void setTooltip(const juce::String& newTooltip) override;
@@ -92,9 +93,9 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> subDriveAttachment_;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> outputDbAttachment_;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> upperTiltAttachment_;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> soloLowAttachment_;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> slopeAttachment_;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> ellipticalAttachment_;
+    std::unique_ptr<MidiCcButtonAttachment> soloLowAttachment_;
+    std::unique_ptr<MidiCcButtonAttachment> slopeAttachment_;
+    std::unique_ptr<MidiCcButtonAttachment> ellipticalAttachment_;
 
     std::unique_ptr<juce::Drawable> stereoField_;
     juce::Image faceplate_;

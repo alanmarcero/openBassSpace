@@ -23,6 +23,8 @@ All of these plugins are in beta. The macOS and Linux builds are not up to date,
 - **Bypass:** Host bypass. Audio crossfades back to the dry input, output trim included.
 - **Correlation meter:** −1 to +1 for the full band and for the band below the crossover, smoothed over 300 ms. It reads `--` in silence and turns amber below 0.
 
+Right-click a parameter control and choose **MIDI CC** to assign CC 0–127 or clear its assignment. Assignments stay with the plugin instance across preset changes and are saved with the DAW session.
+
 The stereo-field rings pulse on each host quarter note, follow tempo changes and seeks, and freeze on stop. Standalone uses a 120 BPM sample clock. The long thin lines show upper-band width and the short thick lines show bass width. The caption under the field names both.
 
 The editor is resizable from 720×520 with no locked aspect ratio. The window size is saved with the session.

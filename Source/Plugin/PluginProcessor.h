@@ -1,5 +1,7 @@
 #pragma once
 
+#include "MidiCcMapping.h"
+
 #include "ArtworkBeatClock.h"
 #include "Parameters.h"
 #include "PresetLibrary.h"
@@ -39,7 +41,7 @@ public:
     bool hasEditor() const override { return true; }
 
     const juce::String getName() const override { return JucePlugin_Name; }
-    bool acceptsMidi() const override { return false; }
+    bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override { return 0.05; }
@@ -56,43 +58,43 @@ public:
     juce::AudioProcessorParameter* getBypassParameter() const override;
 
     [[nodiscard]] float currentFrequency() const noexcept {
-        return freqParam_ != nullptr ? freqParam_->load(std::memory_order_relaxed) : 120.0f;
+        return freqParam_ != nullptr ? midiCc.valueFor(freqParam_) : 120.0f;
     }
 
     [[nodiscard]] float currentWidth() const noexcept {
-        return widthParam_ != nullptr ? widthParam_->load(std::memory_order_relaxed) : 0.0f;
+        return widthParam_ != nullptr ? midiCc.valueFor(widthParam_) : 0.0f;
     }
 
     [[nodiscard]] float currentUpperWidth() const noexcept {
-        return upperWidthParam_ != nullptr ? upperWidthParam_->load(std::memory_order_relaxed) : 100.0f;
+        return upperWidthParam_ != nullptr ? midiCc.valueFor(upperWidthParam_) : 100.0f;
     }
 
     [[nodiscard]] float currentStereoize() const noexcept {
-        return stereoizeParam_ != nullptr ? stereoizeParam_->load(std::memory_order_relaxed) : 0.0f;
+        return stereoizeParam_ != nullptr ? midiCc.valueFor(stereoizeParam_) : 0.0f;
     }
 
     [[nodiscard]] float currentSubDrive() const noexcept {
-        return subDriveParam_ != nullptr ? subDriveParam_->load(std::memory_order_relaxed) : 0.0f;
+        return subDriveParam_ != nullptr ? midiCc.valueFor(subDriveParam_) : 0.0f;
     }
 
     [[nodiscard]] float currentUpperTilt() const noexcept {
-        return upperTiltParam_ != nullptr ? upperTiltParam_->load(std::memory_order_relaxed) : 0.0f;
+        return upperTiltParam_ != nullptr ? midiCc.valueFor(upperTiltParam_) : 0.0f;
     }
 
     [[nodiscard]] bool currentSoloLow() const noexcept {
-        return soloLowParam_ != nullptr && soloLowParam_->load(std::memory_order_relaxed) > 0.5f;
+        return soloLowParam_ != nullptr && midiCc.valueFor(soloLowParam_) > 0.5f;
     }
 
     [[nodiscard]] bool currentBypass() const noexcept {
-        return bypassParam_ != nullptr && bypassParam_->load(std::memory_order_relaxed) >= 0.5f;
+        return bypassParam_ != nullptr && midiCc.valueFor(bypassParam_) >= 0.5f;
     }
 
     [[nodiscard]] bool currentLr8Slope() const noexcept {
-        return slopeParam_ != nullptr && slopeParam_->load(std::memory_order_relaxed) >= 0.5f;
+        return slopeParam_ != nullptr && midiCc.valueFor(slopeParam_) >= 0.5f;
     }
 
     [[nodiscard]] bool currentElliptical() const noexcept {
-        return ellipticalParam_ != nullptr && ellipticalParam_->load(std::memory_order_relaxed) >= 0.5f;
+        return ellipticalParam_ != nullptr && midiCc.valueFor(ellipticalParam_) >= 0.5f;
     }
 
     // Both readings are NaN while their band is silent.
@@ -137,11 +139,13 @@ public:
     [[nodiscard]] bool hasAnyLockedParams() const;
 
     juce::AudioProcessorValueTreeState parameters;
+    MidiCcMapping midiCc {parameters};
 
 private:
     void parameterValueChanged(int parameterIndex, float newValue) override;
     void parameterGestureChanged(int, bool) override {}
     void processAudio(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi, bool forceBypass);
+    void processRange(juce::AudioBuffer<float>& buffer, bool forceBypass, int start, int count);
     void restoreParameterTree(juce::ValueTree tree);
     [[nodiscard]] juce::ValueTree captureMemory() const;
     void restoreMemory(const juce::ValueTree& memory);
