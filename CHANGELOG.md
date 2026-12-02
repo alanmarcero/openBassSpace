@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.8.2
+
+- Adds right-click MIDI CC parameter assignments saved with the session.
+
 ## v2.8.1
 
 - Checks zero-channel/zero-sample buffers before clearing output channels and slices oversized blocks to eliminate audio-thread `dryBuffer_` reallocations.
