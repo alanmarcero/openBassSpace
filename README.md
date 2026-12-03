@@ -4,7 +4,7 @@ Set bass and upper-band stereo width independently. Keep bass centered or widen 
 
 ![openBassSpace editor](docs/screenshots/preview.png)
 
-[Latest release](https://github.com/alanmarcero/openBassSpace/releases/latest) · [Install with OpenVST Manager](https://github.com/alanmarcero/alan-m-OpenVSTManager/releases/latest)
+[Latest release](https://github.com/alanmarcero/openBassSpace-releases/releases/latest) · [Install with OpenVST Manager](https://github.com/alanmarcero/alan-m-OpenVSTManager-releases/releases/latest)
 
 ## Beta
 
