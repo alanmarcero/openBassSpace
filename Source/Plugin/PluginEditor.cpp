@@ -581,19 +581,29 @@ void BassSpaceEditor::showParamLockMenu(const juce::String& paramId, juce::Compo
     processor_.midiCc.addMenuItems(cc, paramId);
     menu.addSubMenu("MIDI CC", cc);
 
+    juce::PopupMenu valueMenu;
+    std::vector<float> valueItems;
+    processor_.midiCc.addValueMenuItems(valueMenu, paramId, valueItems);
+    menu.addSubMenu("Value", valueMenu);
+
     juce::Component::SafePointer<BassSpaceEditor> safeThis(this);
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&target),
-                       [safeThis, paramId](int result) {
+                       [safeThis, paramId, values = std::move(valueItems)](int result) {
                            if (safeThis == nullptr) {
                                return;
                            }
                            if (result == 1) {
                                safeThis->processor_.setParamLocked(paramId, !safeThis->processor_.isParamLocked(paramId));
                                safeThis->refreshDisplay();
-                           } else if (result == 2) {
+                               return;
+                           }
+                           if (result == 2) {
                                safeThis->processor_.unlockAllParams();
                                safeThis->refreshDisplay();
-                           } else if (safeThis->processor_.midiCc.applyMenuItem(paramId, result)) {
+                               return;
+                           }
+                           if (safeThis->processor_.midiCc.applyMenuItem(paramId, result)
+                               || safeThis->processor_.midiCc.applyValueMenuItem(paramId, result, values)) {
                                safeThis->refreshDisplay();
                            }
                        });
