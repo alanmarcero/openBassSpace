@@ -376,17 +376,6 @@ void SuiteStrip::refresh() {
     styleButton(aButton_, !slotB);
     styleButton(bButton_, slotB);
     styleButton(bypassButton_, bypassButton_.getToggleState());
-    const bool bypassLocked = actions_.isBypassLocked && actions_.isBypassLocked();
-    if (static_cast<bool>(bypassButton_.getProperties().getWithDefault("paramLocked", false)) != bypassLocked) {
-        bypassButton_.getProperties().set("paramLocked", bypassLocked);
-        bypassButton_.repaint();
-    }
-    const auto syncLockSuffix = [bypassLocked](const juce::String& text) {
-        const juce::String suffix = " (Locked)";
-        const auto base = text.endsWith(suffix) ? text.dropLastCharacters(suffix.length()) : text;
-        return bypassLocked ? (base + suffix) : base;
-    };
-    bypassButton_.setTooltip(syncLockSuffix(bypassButton_.getTooltip()));
     for (juce::TextButton* button : std::initializer_list<juce::TextButton*>{
              &undoButton_, &redoButton_, &copyAtoB_, &copyBtoA_, &presetButton_, &previousPreset_, &nextPreset_ }) {
         styleButton(*button, false);

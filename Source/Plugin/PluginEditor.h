@@ -20,6 +20,7 @@ class FineSlider final : public juce::Slider {
 public:
     void mouseDown(const juce::MouseEvent& e) override;
     void mouseDrag(const juce::MouseEvent& e) override;
+    void mouseUp(const juce::MouseEvent& e) override;
     void mouseDoubleClick(const juce::MouseEvent& e) override;
     void mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel) override;
     bool keyPressed(const juce::KeyPress& key) override;
@@ -54,7 +55,7 @@ private:
     void paintBackground(juce::Graphics& g) const;
     void positionPresetBrowser();
     void showParamLockMenu(const juce::String& paramId, juce::Component& target);
-    void syncLockIndicators();
+    void refreshMidiCcControls();
 
     BassSpaceProcessor& processor_;
     BassSpaceTheme theme_;

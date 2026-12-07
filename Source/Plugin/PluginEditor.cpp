@@ -71,24 +71,6 @@ void placeKnob(juce::Rectangle<int> cell, juce::Label& name, juce::Slider& slide
     slider.setBounds(group);
 }
 
-void drawPadlock(juce::Graphics& g, juce::Rectangle<float> bounds, juce::Colour colour) {
-    g.setColour(kBackground.withAlpha(0.88f));
-    g.fillRoundedRectangle(bounds.expanded(2.0f, 1.5f), 3.0f);
-
-    const auto inner = bounds.reduced(0.5f, 1.0f);
-    const float bodyHeight = inner.getHeight() * 0.56f;
-    const auto body = inner.withTop(inner.getBottom() - bodyHeight);
-    const auto shackle = juce::Rectangle<float>(inner.getWidth() * 0.64f, inner.getHeight() * 0.54f)
-                             .withCentre({ inner.getCentreX(), body.getY() });
-
-    juce::Path shacklePath;
-    shacklePath.addArc(shackle.getX(), shackle.getY(), shackle.getWidth(), shackle.getHeight(),
-                       -juce::MathConstants<float>::halfPi, juce::MathConstants<float>::halfPi, true);
-    g.setColour(colour);
-    g.strokePath(shacklePath, juce::PathStrokeType(1.4f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-    g.fillRoundedRectangle(body, 1.5f);
-}
-
 } // namespace
 
 juce::Font BassSpaceTheme::getTextButtonFont(juce::TextButton&, int) {
@@ -108,9 +90,6 @@ juce::Label* BassSpaceTheme::createSliderTextBox(juce::Slider& slider) {
 void BassSpaceTheme::drawRotarySlider(juce::Graphics& g, int x, int y, int width, int height, float position,
                                       float startAngle, float endAngle, juce::Slider& slider) {
     juce::LookAndFeel_V4::drawRotarySlider(g, x, y, width, height, position, startAngle, endAngle, slider);
-    if (static_cast<bool>(slider.getProperties().getWithDefault("paramLocked", false))) {
-        drawPadlock(g, { static_cast<float>(x + width) - 13.0f, static_cast<float>(y) + 2.0f, 10.0f, 12.0f }, kAccentGold);
-    }
     if (slider.hasKeyboardFocus(false)) {
         g.setColour(kAccentMint);
         g.drawRoundedRectangle(juce::Rectangle<int>(x, y, width, height).toFloat().reduced(1.0f), 6.0f, 1.5f);
@@ -124,10 +103,6 @@ void BassSpaceTheme::drawButtonBackground(juce::Graphics& g, juce::Button& butto
         g.beginTransparencyLayer(0.55f);
     }
     juce::LookAndFeel_V4::drawButtonBackground(g, button, background, highlighted, down);
-    if (static_cast<bool>(button.getProperties().getWithDefault("paramLocked", false))) {
-        const auto bounds = button.getLocalBounds().toFloat();
-        drawPadlock(g, { bounds.getRight() - 13.0f, bounds.getY() + 3.0f, 9.0f, 11.0f }, kAccentGold);
-    }
     if (button.hasKeyboardFocus(false)) {
         g.setColour(kAccentMint);
         g.drawRoundedRectangle(button.getLocalBounds().toFloat().reduced(1.5f), 6.0f, 2.0f);
@@ -149,10 +124,7 @@ void BassSpaceTheme::drawButtonText(juce::Graphics& g, juce::TextButton& button,
     const int cornerSize = juce::jmin(button.getHeight(), button.getWidth()) / 2;
     const int fontHeight = juce::roundToInt(font.getHeight() * 0.6f);
     const int leftIndent = juce::jmin(fontHeight, 2 + cornerSize / (button.isConnectedOnLeft() ? 4 : 2));
-    int rightIndent = juce::jmin(fontHeight, 2 + cornerSize / (button.isConnectedOnRight() ? 4 : 2));
-    if (static_cast<bool>(button.getProperties().getWithDefault("paramLocked", false))) {
-        rightIndent = juce::jmax(rightIndent, 16);
-    }
+    const int rightIndent = juce::jmin(fontHeight, 2 + cornerSize / (button.isConnectedOnRight() ? 4 : 2));
 
     const int textWidth = button.getWidth() - leftIndent - rightIndent;
     if (textWidth > 0) {
@@ -162,7 +134,7 @@ void BassSpaceTheme::drawButtonText(juce::Graphics& g, juce::TextButton& button,
 }
 
 void FineSlider::mouseDown(const juce::MouseEvent& e) {
-    if (e.mods.isPopupMenu()) {
+    if (e.mods.isPopupMenu() || e.mods.isAltDown()) {
         if (onPopupMenu) {
             onPopupMenu();
         }
@@ -178,15 +150,19 @@ void FineSlider::mouseDown(const juce::MouseEvent& e) {
 
 // Shift scales each mouse step, so a Shift change mid-drag does not jump the value.
 void FineSlider::mouseDrag(const juce::MouseEvent& e) {
-    if (e.mods.isPopupMenu()) return;
+    if (e.mods.isPopupMenu() || e.mods.isAltDown()) return;
     const float speed = e.mods.isShiftDown() ? 0.1f : 1.0f;
     dragPosition_ += (e.position - lastMouse_) * speed;
     lastMouse_ = e.position;
     juce::Slider::mouseDrag(e.withNewPosition(dragPosition_));
 }
 
+void FineSlider::mouseUp(const juce::MouseEvent& e) {
+    if (!(e.mods.isPopupMenu() || e.mods.isAltDown())) juce::Slider::mouseUp(e);
+}
+
 void FineSlider::mouseDoubleClick(const juce::MouseEvent& e) {
-    if (!e.mods.isPopupMenu()) juce::Slider::mouseDoubleClick(e);
+    if (!(e.mods.isPopupMenu() || e.mods.isAltDown())) juce::Slider::mouseDoubleClick(e);
 }
 
 void FineSlider::mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel) {
@@ -389,7 +365,6 @@ BassSpaceEditor::BassSpaceEditor(BassSpaceProcessor& p)
     actions.presetName = [this] { return processor_.currentPresetName() + (processor_.isPresetEdited() ? " *" : ""); };
     actions.previousPreset = [this] { processor_.stepPreset(-1); };
     actions.nextPreset = [this] { processor_.stepPreset(1); };
-    actions.isBypassLocked = [this] { return processor_.isParamLocked(bass_space::params::kBypass); };
     actions.onBypassPopupMenu = [this](juce::Component& target) {
         showParamLockMenu(bass_space::params::kBypass, target);
     };
@@ -426,8 +401,7 @@ bool BassSpaceEditor::keyPressed(const juce::KeyPress& key) {
     }
 
     const auto code = key.getKeyCode();
-    const bool lockMenuShortcut = (key.isKeyCode(juce::KeyPress::F10Key) && key.getModifiers().isShiftDown())
-        || ((code == 'l' || code == 'L') && key.getModifiers().isCommandDown() && !key.getModifiers().isAltDown());
+    const bool lockMenuShortcut = key.isKeyCode(juce::KeyPress::F10Key) && key.getModifiers().isShiftDown();
     if (lockMenuShortcut) {
         if (auto* focused = juce::Component::getCurrentlyFocusedComponent()) {
             const std::pair<const char*, juce::Component*> controls[] = {
@@ -497,7 +471,7 @@ void BassSpaceEditor::refreshDisplay() {
             name->setAlpha(soloBass ? 0.4f : 1.0f);
         }
     }
-    syncLockIndicators();
+    refreshMidiCcControls();
 
     const std::array<float, 6> field { processor_.artworkPhase(), processor_.currentWidth(), processor_.currentUpperWidth(),
                                        processor_.currentFrequency(), processor_.currentStereoize(),
@@ -561,21 +535,9 @@ void BassSpaceEditor::showParamLockMenu(const juce::String& paramId, juce::Compo
     }
 
     const bool locked = processor_.isParamLocked(paramId);
-    const juce::String lockedSuffix = " (Locked)";
-    auto label = target.getTitle();
-    if (label.endsWith(lockedSuffix)) {
-        label = label.dropLastCharacters(lockedSuffix.length());
-    }
-    if (label.isEmpty()) {
-        label = param->getName(64);
-    }
     juce::PopupMenu menu;
     menu.setLookAndFeel(&theme_);
-    menu.addItem(1, (locked ? "Unlock " : "Lock ") + label);
-    if (processor_.hasAnyLockedParams()) {
-        menu.addSeparator();
-        menu.addItem(2, "Unlock all parameters");
-    }
+    menu.addItem(1, "Lock Param", true, locked);
 
     juce::PopupMenu cc;
     processor_.midiCc.addMenuItems(cc, paramId);
@@ -597,11 +559,6 @@ void BassSpaceEditor::showParamLockMenu(const juce::String& paramId, juce::Compo
                                safeThis->refreshDisplay();
                                return;
                            }
-                           if (result == 2) {
-                               safeThis->processor_.unlockAllParams();
-                               safeThis->refreshDisplay();
-                               return;
-                           }
                            if (safeThis->processor_.midiCc.applyMenuItem(paramId, result)
                                || safeThis->processor_.midiCc.applyValueMenuItem(paramId, result, values)) {
                                safeThis->refreshDisplay();
@@ -609,7 +566,7 @@ void BassSpaceEditor::showParamLockMenu(const juce::String& paramId, juce::Compo
                        });
 }
 
-void BassSpaceEditor::syncLockIndicators() {
+void BassSpaceEditor::refreshMidiCcControls() {
     const std::pair<const char*, juce::Component*> controls[] = {
         { bass_space::params::kFrequency, &freqSlider_ },
         { bass_space::params::kWidth, &widthSlider_ },
@@ -623,22 +580,8 @@ void BassSpaceEditor::syncLockIndicators() {
         { bass_space::params::kElliptical, &ellipticalButton_ },
     };
 
-    const auto syncSuffix = [](const juce::String& text, bool locked) {
-        const juce::String suffix = " (Locked)";
-        const auto base = text.endsWith(suffix) ? text.dropLastCharacters(suffix.length()) : text;
-        return locked ? (base + suffix) : base;
-    };
-
     for (const auto& [paramId, control] : controls) {
         refreshMidiCcControl(*control, paramId, processor_.parameters, processor_.midiCc);
-        const bool locked = processor_.isParamLocked(paramId);
-        if (static_cast<bool>(control->getProperties().getWithDefault("paramLocked", false)) != locked) {
-            control->getProperties().set("paramLocked", locked);
-            control->repaint();
-        }
-        if (auto* tip = dynamic_cast<juce::SettableTooltipClient*>(control)) {
-            tip->setTooltip(syncSuffix(tip->getTooltip(), locked));
-        }
     }
 }
 

@@ -21,7 +21,6 @@ struct SuiteActions {
     std::function<void()> togglePresetBrowser;
     std::function<void()> previousPreset;
     std::function<void()> nextPreset;
-    std::function<bool()> isBypassLocked;
     std::function<void(juce::Component&)> onBypassPopupMenu;
 };
 
@@ -31,7 +30,7 @@ public:
     std::function<void()> onPopupMenu;
 
     void mouseDown(const juce::MouseEvent& e) override {
-        if (e.mods.isPopupMenu()) {
+        if (e.mods.isPopupMenu() || e.mods.isAltDown()) {
             if (onPopupMenu) {
                 onPopupMenu();
             }
@@ -41,7 +40,11 @@ public:
     }
 
     void mouseDrag(const juce::MouseEvent& e) override {
-        if (!e.mods.isPopupMenu()) juce::TextButton::mouseDrag(e);
+        if (!(e.mods.isPopupMenu() || e.mods.isAltDown())) juce::TextButton::mouseDrag(e);
+    }
+
+    void mouseUp(const juce::MouseEvent& e) override {
+        if (!(e.mods.isPopupMenu() || e.mods.isAltDown())) juce::TextButton::mouseUp(e);
     }
 };
 
