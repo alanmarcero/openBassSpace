@@ -1,58 +1,69 @@
 # openBassSpace
 
-Set bass and upper-band stereo width independently. Keep bass centered or widen highs.
+Dual-band stereo field shaper and bass mono-maker audio plugin. Splits incoming audio at an adjustable Linkwitz-Riley crossover so low frequencies can be centered or driven while the upper band is widened, tilted, or decorrelated independently.
 
-![openBassSpace editor](docs/screenshots/preview.png)
+[Download latest release](https://github.com/alanmarcero/openBassSpace-releases/releases/latest) | [Install with OpenVST Manager](https://github.com/alanmarcero/alan-m-OpenVSTManager-releases/releases/latest) | [All plugins](https://alanmarcero.com/plugins)
 
-[Latest release](https://github.com/alanmarcero/openBassSpace-releases/releases/latest) · [Install with OpenVST Manager](https://github.com/alanmarcero/alan-m-OpenVSTManager-releases/releases/latest)
+![openBassSpace](docs/screenshots/preview.png)
 
-## Beta
+## Features and controls
 
-All of these plugins are in beta. The macOS and Linux builds are not up to date, so the Windows build is the one to use for now. A plugin can change dramatically from one release to the next, but the goal is for each one to keep getting better.
+openBassSpace processes stereo and mono audio with zero reported latency. Its crossover uses zero-delay-feedback (TPT) Linkwitz-Riley filters selectable between 24 dB/oct (LR4) and 48 dB/oct (LR8), or an optional Side-only split (elliptical mode) that keeps the Mid channel phase-linear when Sub Level is at 0%.
 
-## Controls
+| Control | Range / options | Function |
+| --- | --- | --- |
+| Crossover | 20 Hz to 500 Hz (default 120 Hz) | Sets the split frequency between the bass and upper bands |
+| Bass width | 0% to 200% (default 0%) | Scales stereo width below the crossover (0% mono, 100% neutral, 200% wide) with energy-preserving mono makeup and a progressive 35 Hz side anchor HPF above 100% |
+| Upper width | 0% to 200% (default 100%) | Scales stereo width above the crossover |
+| Stereoize | 0% to 100% | Adds upper-band stereo width through a 4-stage Schroeder/Velvet allpass decorrelator while keeping bass centered |
+| Sub level | -100% to +100% | Positive values add mono-locked ADAA harmonic saturation and sub-octave synthesis; negative values attenuate the bass band down to full removal |
+| Upper tilt | -6.0 dB to +6.0 dB | Symmetrical TPT tilt filter for darkening or brightening the upper band |
+| Slope | 24 dB, 48 dB | Selects LR4 (24 dB/oct) or LR8 (48 dB/oct) crossover slope |
+| Side-only split | Off, On | Switches to elliptical mode, splitting only the Side signal so Mid stays phase-linear at 0% Sub level |
+| Solo bass | Off, On | Auditions only the band below the crossover |
+| Output | -24.0 dB to +12.0 dB | Post-shaper output trim followed by a zero-latency inter-sample true-peak ceiling guard at -0.10 dBFS |
+| Bypass | Off, On | Host bypass with a 10 ms crossfade to dry input |
 
-- **Crossover:** 20–500 Hz. Splits Width from the upper band.
-- **Width:** Bass stereo width below the crossover. 0% mono, 100% unchanged, 200% wider.
-- **Upper Width:** 0–200% above the crossover.
-- **Stereoize:** Adds width above the crossover. Bass stays centered (0–100%).
-- **Sub Level:** One knob for the bass band. Turn right (0 to +100%) for mono-locked harmonic saturation and sub-octave. Turn left (0 to −100%) to remove the bass band entirely.
-- **Upper Tilt:** Darkens or brightens the upper band, −6 dB to +6 dB.
-- **Solo Bass:** Auditions only the band below the crossover.
-- **Output:** Trim from −24 dB to +12 dB.
-- **Bypass:** Host bypass. Audio crossfades back to the dry input, output trim included.
-- **Correlation meter:** −1 to +1 for the full band and for the band below the crossover, smoothed over 300 ms. It reads `--` in silence and turns amber below 0.
+Additional editor and session features:
 
-Right-click a parameter control and choose **MIDI CC** to assign CC 0–127 or clear its assignment. Assignments stay with the plugin instance across preset changes and are saved with the DAW session.
+- Correlation meter displays full-band and below-crossover phase correlation from -1 to +1 smoothed over 300 ms, reading `--` below -60 dBFS and highlighting negative values in amber.
+- Stereo field display shows bass and upper-band width vectors and pulses on each host quarter note (falling back to 120 BPM in Standalone).
+- Nine read-only factory presets (Mono under 120 Hz, Mono under 80 Hz, Mono under 200 Hz, Flat, Wide upper only, Stereoize, Solo bass, Sub punch, Air tilt) are exposed in both the editor and the DAW program list.
+- User presets save, rename, delete, search, and favorite under `~/Documents/Alan Marcero/openBassSpace/Presets`.
+- Undo and redo (Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z, Ctrl+Y) plus A/B compare slots with independent undo histories and copy actions.
+- Right-click (or Alt-click) any parameter control to assign MIDI CC 0-127, pick or enter exact values, or toggle Lock Param so the parameter stays unchanged across preset loads.
+- Resizable editor window (minimum 720x520) with session-saved dimensions.
 
-The stereo-field rings pulse on each host quarter note, follow tempo changes and seeks, and freeze on stop. Standalone uses a 120 BPM sample clock. The long thin lines show upper-band width and the short thick lines show bass width. The caption under the field names both.
+## Formats and platforms
 
-The editor is resizable from 720×520 with no locked aspect ratio. The window size is saved with the session.
+`CMakeLists.txt` defines the following JUCE plugin targets:
 
-## Presets
+| Platform | Target formats |
+| --- | --- |
+| macOS | VST3, AU, Standalone |
+| Windows | VST3, Standalone |
+| Linux | VST3, Standalone |
 
-Factory programs, shown in the editor and the DAW program list:
+Beta status: all plugins in this collection are in beta and may change substantially between releases. Prebuilt GitHub releases currently ship Windows x64 VST3 binaries (`openBassSpace-VST3-Windows.zip`, plus a legacy `openMaster-VST3-Windows.zip` alias produced by `release.sh`). Prebuilt macOS and Linux packages are not kept up to date yet; build from source on those platforms if needed.
 
-- Mono under 120 Hz
-- Mono under 80 Hz
-- Mono under 200 Hz
-- Flat
-- Wide upper only
-- Stereoize
-- Solo bass
-- Sub punch
-- Air tilt
+## Build from source
 
-Factory presets are read-only. User presets save, rename, and delete under `~/Documents/Alan Marcero/openBassSpace/Presets`. The browser searches factory and user presets and stores favorites.
+Requirements: CMake 3.22 or newer, a C++20 compiler, and Git (CMake fetches JUCE 8.0.9 and Catch2 v3.9.1 automatically via `FetchContent`). On Linux, install the standard JUCE X11, ALSA, and FreeType development libraries.
 
-## Session tools
+```bash
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release --parallel
+ctest --test-dir build --output-on-failure
+```
 
-Undo and redo use the editor buttons or Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z (Ctrl+Y redoes). A slider drag, a typed value or a button click is one step. A and B keep two full states, each with its own undo history, so switching slots adds no step. Copying into a slot clears that slot's history.
+On Windows or other multi-config generators, pass `-C Release` to `ctest`:
 
-## Formats
+```bash
+ctest --test-dir build -C Release --output-on-failure
+```
 
-VST3, Audio Unit (AU), standalone.
+CMake options: `-DOBS_BUILD_PLUGIN=OFF` builds only the core DSP library and unit tests; `-DOBS_BUILD_TESTS=OFF` skips Catch2 and test targets.
 
 ## License
 
-AGPL-3.0. [LICENSE](LICENSE).
+GNU Affero General Public License v3.0 (AGPL-3.0). See [LICENSE](LICENSE). JUCE remains under its own license.
