@@ -50,7 +50,8 @@ if(OBS_BUILD_PLUGIN)
         NEEDS_MIDI_OUTPUT FALSE
         IS_MIDI_EFFECT FALSE
         EDITOR_WANTS_KEYBOARD_FOCUS TRUE
-        COPY_PLUGIN_AFTER_BUILD FALSE)
+        COPY_PLUGIN_AFTER_BUILD FALSE
+        ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/assets/icon.png")
 
     target_sources(openBassSpace PRIVATE
         Source/Plugin/Parameters.cpp
