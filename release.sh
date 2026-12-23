@@ -75,7 +75,7 @@ done < <(find "$DL_DIR" -type f \( -name '*.zip' -o -name '*.tar.gz' -o -name '*
 # Preserve legacy openMaster-* archive filenames on public releases without duplicating CI uploads
 for f in "$PKG_DIR"/openBassSpace-VST3-*.zip; do
   [ -e "$f" ] || continue
-  alias="${f/\/openBassSpace-/\/openMaster-}"
+  alias="$PKG_DIR/$(basename "$f" | sed 's/^openBassSpace-/openMaster-/')"
   [ -e "$alias" ] || cp "$f" "$alias"
 done
 
