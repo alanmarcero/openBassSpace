@@ -178,7 +178,6 @@ void StereoFieldShaper::prepare(double sampleRate) noexcept {
         runningOffset += delayLen;
     }
 
-    ceilingGuard_.prepare(sampleRate_);
     reset();
 }
 
@@ -224,7 +223,6 @@ void StereoFieldShaper::reset() noexcept {
     stereoizeHpf_.reset();
     diffuserBuffer_.fill(0.0f);
     diffuserWritePos_.fill(0);
-    ceilingGuard_.reset();
 
     appliedAuxCrossoverHz_ = -1.0;
     appliedTiltDb_ = -999.0f;
@@ -528,7 +526,6 @@ void StereoFieldShaper::processStereoFrame(float dryL, float dryR, float& wetL, 
 
     wetL = finalMid + baseSide;
     wetR = finalMid - baseSide;
-    ceilingGuard_.process(wetL, wetR);
 
     const float diffusedHigh = processDiffuser(midForDiffuser);
     const float stereoizeHeadroom = 0.70f * std::max(0.0f, 0.935f - std::max(std::abs(wetL), std::abs(wetR)));

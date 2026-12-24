@@ -712,6 +712,25 @@ int main(int argc, char** argv) {
         }
         require(maxOutPeak <= 0.989f, "Processor ceiling guard caps hot boosted output at -0.1 dBFS");
 
+        BassSpaceProcessor trimProc;
+        trimProc.setRateAndBufferSizeDetails(48000, 512);
+        trimProc.prepareToPlay(48000, 512);
+        auto* trimParam = trimProc.parameters.getParameter("output_db");
+        trimParam->setValueNotifyingHost(trimParam->convertTo0to1(-6.0f));
+        float trimPeak = 0.0f;
+        for (int block = 0; block < 16; ++block) {
+            for (int sample = 0; sample < 512; ++sample) {
+                const float s = 1.4125f * std::sin(2.0f * 3.14159265f * 1000.0f * static_cast<float>(block * 512 + sample) / 48000.0f);
+                hotAudio.setSample(0, sample, s);
+                hotAudio.setSample(1, sample, s);
+            }
+            trimProc.processBlock(hotAudio, hotMidi);
+            if (block >= 8)
+                trimPeak = std::max({ trimPeak, hotAudio.getMagnitude(0, 0, 512), hotAudio.getMagnitude(1, 0, 512) });
+        }
+        std::cout << "Output -6 dB peak for a +3 dBFS sine: " << trimPeak << "\n";
+        require(std::abs(trimPeak - 0.708f) < 0.01f, "Output trims before the ceiling guard, so a cut opens headroom");
+
         // Verify Elliptical parameter routes zero-phase Mid through BassSpaceProcessor
         BassSpaceProcessor ellipProc;
         ellipProc.setRateAndBufferSizeDetails(48000, 512);

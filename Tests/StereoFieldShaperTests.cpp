@@ -786,7 +786,7 @@ TEST_CASE("LinkwitzRiley4 smooths TPT g continuously per sample during fast cuto
     REQUIRE(settledHpPeak < 0.05f);
 }
 
-TEST_CASE("True-peak-safe M/S ceiling guard protects output at -0.1 dBFS under extreme boost", "[stereo][ceiling]") {
+TEST_CASE("True-peak-safe M/S ceiling guard after the shaper protects output at -0.1 dBFS under extreme boost", "[stereo][ceiling]") {
     constexpr double fs = 48000.0;
     constexpr int numSamples = 8192;
 
@@ -811,6 +811,10 @@ TEST_CASE("True-peak-safe M/S ceiling guard protects output at -0.1 dBFS under e
     }
 
     shaper.processBlock(left.data(), right.data(), numSamples);
+    StereoCeilingGuard guard;
+    guard.prepare(fs);
+    for (int idx = 0; idx < numSamples; ++idx)
+        guard.process(left[idx], right[idx]);
 
     float maxSamplePeak = 0.0f;
     float maxTruePeak = 0.0f;

@@ -136,9 +136,6 @@ private:
     std::array<int, kDiffuserStages> diffuserOffsets_{};
     std::array<int, kDiffuserStages> diffuserLengths_{};
     std::array<int, kDiffuserStages> diffuserWritePos_{};
-
-    // True-peak-safe M/S output ceiling guard
-    StereoCeilingGuard ceilingGuard_{};
 };
 
 // Phase correlation over 300 ms for the whole band and the band below the crossover.
