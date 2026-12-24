@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.8.5
+
+- Solo bass in Side-only split plays the bass at its level in the mix. It added the mono makeup that the Side-only output leaves out: 3 dB with equal Mid and Side bass at 0% Bass width, and up to 6 dB. The README says the makeup is off in Side-only split.
+- The plugin reports a 0.25 s tail, which covers the crossover ring at 20 Hz (it reported 0.05 s).
+- The ceiling guard runs after the Output trim, so lowering Output makes headroom. A +3 dBFS sine at Output -6 dB peaks at 0.706 (it peaked at 0.492).
+- The README names Upper tilt as well as Sub Level in the condition for a phase-linear Mid channel.
+- Switch parameters restore as fully on or off when a session loads.
+
 ## v2.8.4
 
 - Adds an app icon to the Windows and macOS builds.
