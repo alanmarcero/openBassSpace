@@ -485,6 +485,10 @@ void BassSpaceProcessor::restoreParameterTree(juce::ValueTree tree) {
     ensureDefault(bass_space::params::kSlope, 0.0f);
     ensureDefault(bass_space::params::kElliptical, 0.0f);
     parameters.replaceState(tree);
+    // replaceState skips a bool whose snapped value already matches, so a raw host value such as 0.6 stays.
+    for (auto* parameter : getParameters())
+        if (dynamic_cast<juce::AudioParameterBool*>(parameter) != nullptr && parameter->getValue() != std::round(parameter->getValue()))
+            parameter->setValue(std::round(parameter->getValue()));
 }
 
 void BassSpaceProcessor::setStateInformation(const void* data, int sizeInBytes) {

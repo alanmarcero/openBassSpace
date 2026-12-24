@@ -330,6 +330,15 @@ int main(int argc, char** argv) {
             "Upper-band width is saved with the session");
     require(std::abs(restored.parameters.getRawParameterValue("stereoize")->load() - 25.0f) < 0.01f,
             "Stereoize is saved with the session");
+    {
+        BassSpaceProcessor soloSaved, soloRestored;
+        soloSaved.parameters.getParameter("solo_low")->setValueNotifyingHost(1.0f);
+        juce::MemoryBlock soloState;
+        soloSaved.getStateInformation(soloState);
+        soloRestored.parameters.getParameter("solo_low")->setValueNotifyingHost(0.6f);
+        soloRestored.setStateInformation(soloState.getData(), static_cast<int>(soloState.getSize()));
+        require(soloRestored.parameters.getParameter("solo_low")->getValue() == 1.0f, "Session restore snaps a raw host bool");
+    }
 
     auto legacyState = p.parameters.copyState();
     legacyState.removeChild(legacyState.getChildWithProperty("id", "upper_width"), nullptr);
