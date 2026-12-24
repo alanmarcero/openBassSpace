@@ -315,6 +315,7 @@ int main(int argc, char** argv) {
     require(outputDb->isAutomatable(), "Output dB parameter is automatable");
     require(std::abs(p.parameters.getRawParameterValue("output_db")->load()) < 0.001f,
             "Output dB defaults to unity");
+    require(p.getTailLengthSeconds() >= 0.22, "The tail covers the crossover ring at 20 Hz");
 
     outputDb->setValueNotifyingHost(outputDb->convertTo0to1(-6.0f));
     upperWidthParam->setValueNotifyingHost(upperWidthParam->convertTo0to1(150.0f));

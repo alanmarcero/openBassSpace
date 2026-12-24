@@ -44,7 +44,8 @@ public:
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return 0.05; }
+    // An LR8 crossover at 20 Hz rings for about 0.22 s.
+    double getTailLengthSeconds() const override { return 0.25; }
 
     int getNumPrograms() override;
     int getCurrentProgram() override;
