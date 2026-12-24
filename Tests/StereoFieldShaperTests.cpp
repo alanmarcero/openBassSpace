@@ -546,6 +546,32 @@ TEST_CASE("Elliptical mode keeps Mid channel 100% phase-linear while high-passin
     REQUIRE(maxResidualBassSide < 0.025f);
 }
 
+TEST_CASE("Solo bass in Side-only split plays the bass at its level in the mix", "[stereo][elliptical]") {
+    // Equal Mid and Side bass at 0% width would make the mono makeup add 3 dB.
+    const auto bassRms = [](bool solo) {
+        StereoFieldShaper shaper;
+        shaper.prepare(48000.0);
+        shaper.setCrossoverFrequency(120.0);
+        shaper.setWidth(0.0f);
+        shaper.setEllipticalMode(true);
+        shaper.setSoloLow(solo);
+        std::vector<float> left(24000), right(24000);
+        for (int idx = 0; idx < 24000; ++idx) {
+            const double phase = 2.0 * std::numbers::pi * 50.0 * idx / 48000.0;
+            left[idx] = static_cast<float>(0.5 * std::sin(phase));
+            right[idx] = static_cast<float>(0.5 * std::cos(phase));
+        }
+        shaper.processBlock(left.data(), right.data(), 24000);
+        double sum = 0.0;
+        for (int idx = 9600; idx < 24000; ++idx)
+            sum += static_cast<double>(left[idx]) * left[idx];
+        return std::sqrt(sum / 14400.0);
+    };
+    const double soloDb = 20.0 * std::log10(bassRms(true) / bassRms(false));
+    CAPTURE(soloDb);
+    REQUIRE(std::abs(soloDb) < 0.5);
+}
+
 TEST_CASE("Frequency-progressive bass width keeps sub-35 Hz centered even at 200% width", "[stereo][widthcurve]") {
     constexpr double fs = 48000.0;
     constexpr int numSamples = 12000;

@@ -13,7 +13,7 @@ openBassSpace processes stereo and mono audio with zero reported latency. Its cr
 | Control | Range / options | Function |
 | --- | --- | --- |
 | Crossover | 20 Hz to 500 Hz (default 120 Hz) | Sets the split frequency between the bass and upper bands |
-| Bass width | 0% to 200% (default 0%) | Scales stereo width below the crossover (0% mono, 100% neutral, 200% wide) with energy-preserving mono makeup and a progressive 35 Hz side anchor HPF above 100% |
+| Bass width | 0% to 200% (default 0%) | Scales stereo width below the crossover (0% mono, 100% neutral, 200% wide) with energy-preserving mono makeup (off in Side-only split) and a progressive 35 Hz side anchor HPF above 100% |
 | Upper width | 0% to 200% (default 100%) | Scales stereo width above the crossover |
 | Stereoize | 0% to 100% | Adds upper-band stereo width through a 4-stage Schroeder/Velvet allpass decorrelator while keeping bass centered |
 | Sub level | -100% to +100% | Positive values add mono-locked ADAA harmonic saturation and sub-octave synthesis; negative values attenuate the bass band down to full removal |

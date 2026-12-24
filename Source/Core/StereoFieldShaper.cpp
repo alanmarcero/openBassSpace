@@ -486,7 +486,8 @@ void StereoFieldShaper::processStereoFrame(float dryL, float dryR, float& wetL, 
             shapedMid = tiltFilterL_.process(shapedMid);
         }
 
-        const float soloMid = bassGain * (splitA.low * currentMonoMakeup_ + subDrive * (drivenLow - splitA.low));
+        // The Side-only split output keeps the Mid bass without mono makeup, so Solo does too.
+        const float soloMid = bassGain * (splitA.low + subDrive * (drivenLow - splitA.low));
         finalMid = shapedMid * highMix + soloMid * currentSoloGain_;
 
         tiltedSideHigh = splitB.high;
