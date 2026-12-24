@@ -8,7 +8,7 @@ Dual-band stereo field shaper and bass mono-maker audio plugin. Splits incoming 
 
 ## Features and controls
 
-openBassSpace processes stereo and mono audio with zero reported latency. Its crossover uses zero-delay-feedback (TPT) Linkwitz-Riley filters selectable between 24 dB/oct (LR4) and 48 dB/oct (LR8), or an optional Side-only split (elliptical mode) that keeps the Mid channel phase-linear when Sub Level is at 0%.
+openBassSpace processes stereo and mono audio with zero reported latency. Its crossover uses zero-delay-feedback (TPT) Linkwitz-Riley filters selectable between 24 dB/oct (LR4) and 48 dB/oct (LR8), or an optional Side-only split (elliptical mode) that keeps the Mid channel phase-linear when Sub Level is at 0% and Upper tilt is at 0 dB.
 
 | Control | Range / options | Function |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ openBassSpace processes stereo and mono audio with zero reported latency. Its cr
 | Sub level | -100% to +100% | Positive values add mono-locked ADAA harmonic saturation and sub-octave synthesis; negative values attenuate the bass band down to full removal |
 | Upper tilt | -6.0 dB to +6.0 dB | Symmetrical TPT tilt filter for darkening or brightening the upper band |
 | Slope | 24 dB, 48 dB | Selects LR4 (24 dB/oct) or LR8 (48 dB/oct) crossover slope |
-| Side-only split | Off, On | Switches to elliptical mode, splitting only the Side signal so Mid stays phase-linear at 0% Sub level |
+| Side-only split | Off, On | Switches to elliptical mode, splitting only the Side signal so Mid stays phase-linear at 0% Sub level and 0 dB Upper tilt |
 | Solo bass | Off, On | Auditions only the band below the crossover |
 | Output | -24.0 dB to +12.0 dB | Post-shaper output trim followed by a zero-latency inter-sample true-peak ceiling guard at -0.10 dBFS |
 | Bypass | Off, On | Host bypass with a 10 ms crossfade to dry input |
