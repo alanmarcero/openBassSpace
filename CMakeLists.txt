@@ -82,6 +82,14 @@ if(OBS_BUILD_PLUGIN)
             juce::juce_recommended_config_flags
             juce::juce_recommended_lto_flags
             juce::juce_recommended_warning_flags)
+    if(APPLE)
+        # The JUCE build steps leave the bundle signatures invalid. Sign each bundle again last.
+        foreach(format IN ITEMS VST3 AU Standalone)
+            add_custom_command(TARGET openBassSpace_${format} POST_BUILD
+                COMMAND codesign --force --deep --sign - "$<TARGET_BUNDLE_DIR:openBassSpace_${format}>"
+                VERBATIM)
+        endforeach()
+    endif()
 
     add_executable(open_bass_space_capture Tests/PluginHostChecks.cpp)
     target_include_directories(open_bass_space_capture PRIVATE Source/Plugin Source/Core Source/suite)
