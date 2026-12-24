@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.8.4
+
+- Adds an app icon to the Windows and macOS builds.
+- Rewrites the README with the current controls, formats, and build steps.
+
 ## v2.8.3
 
 - Unifies parameter locking across all parameters under a single Right/Alt-click `Lock Param` menu item (checked when enabled) and removes separate lock icons and section locks.
