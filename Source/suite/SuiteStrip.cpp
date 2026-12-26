@@ -29,6 +29,7 @@ PresetBrowser::PresetBrowser(PresetLibrary& library,
     name_.setTextToShowWhenEmpty("Name for Save or Rename", kDim);
     for (auto* field : { &search_, &name_ }) {
         field->setFont(juce::FontOptions(14.0f));
+        field->setJustification(juce::Justification::centredLeft);
         field->setColour(juce::TextEditor::backgroundColourId, kBackground);
         field->setColour(juce::TextEditor::textColourId, kText);
         field->setColour(juce::TextEditor::outlineColourId, kEdge);
@@ -146,6 +147,11 @@ PresetBrowser::PresetBrowser(PresetLibrary& library,
     refresh();
 }
 
+PresetBrowser::~PresetBrowser() {
+    stopTimer();
+    list_.setModel(nullptr);
+}
+
 // Deselects a preset the filter hides, so Rename and Delete never reach the row that takes its index.
 void PresetBrowser::refresh() {
     disarm();
@@ -220,8 +226,11 @@ void PresetBrowser::paintListBoxItem(int row, juce::Graphics& g, int width, int 
     g.drawText(prefix + entry.name + suffix, 8, 0, width - 12, height, juce::Justification::centredLeft, true);
 }
 
-void PresetBrowser::listBoxItemDoubleClicked(int row, const juce::MouseEvent&) {
+void PresetBrowser::listBoxItemDoubleClicked(int row, const juce::MouseEvent& event) {
     juce::ignoreUnused(row);
+    if (event.mods.isPopupMenu() || event.mods.isAltDown()) {
+        return;
+    }
     loadSelected();
 }
 

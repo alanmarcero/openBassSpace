@@ -24,7 +24,7 @@ struct SuiteActions {
     std::function<void(juce::Component&)> onBypassPopupMenu;
 };
 
-class PopupTextButton final : public juce::TextButton {
+class PopupTextButton : public juce::TextButton {
 public:
     using juce::TextButton::TextButton;
     std::function<void()> onPopupMenu;
@@ -46,6 +46,10 @@ public:
     void mouseUp(const juce::MouseEvent& e) override {
         if (!(e.mods.isPopupMenu() || e.mods.isAltDown())) juce::TextButton::mouseUp(e);
     }
+
+    void mouseDoubleClick(const juce::MouseEvent& e) override {
+        if (!(e.mods.isPopupMenu() || e.mods.isAltDown())) juce::TextButton::mouseDoubleClick(e);
+    }
 };
 
 class PresetBrowser : public juce::Component, private juce::ListBoxModel, private juce::Timer {
@@ -53,6 +57,7 @@ public:
     PresetBrowser(PresetLibrary& library,
                   std::function<ParameterSnapshot()> capture,
                   std::function<void(const PresetEntry&)> load);
+    ~PresetBrowser() override;
 
     void refresh();
     void selectPreset(const juce::String& name);
@@ -85,18 +90,18 @@ private:
     juce::TextEditor search_;
     juce::TextEditor name_;
     juce::ListBox list_{"presets", this};
-    juce::TextButton save_{"Save"};
-    juce::TextButton rename_{"Rename"};
-    juce::TextButton remove_{"Delete"};
-    juce::TextButton favorite_{"Favorite"};
+    PopupTextButton save_{"Save"};
+    PopupTextButton rename_{"Rename"};
+    PopupTextButton remove_{"Delete"};
+    PopupTextButton favorite_{"Favorite"};
     juce::TextButton* armed_ = nullptr;
     juce::String armedText_;
 };
 
 /// Text button with a right-aligned downward chevron indicator for dropdown triggers.
-class DropdownButton final : public juce::TextButton {
+class DropdownButton final : public PopupTextButton {
 public:
-    using juce::TextButton::TextButton;
+    using PopupTextButton::PopupTextButton;
 
     void paint(juce::Graphics& g) override {
         juce::TextButton::paint(g);
@@ -131,16 +136,16 @@ private:
     void styleButton(juce::TextButton& button, bool emphasised) const;
 
     SuiteActions actions_;
-    juce::TextButton undoButton_{"Undo"};
-    juce::TextButton redoButton_{"Redo"};
-    juce::TextButton aButton_{"A"};
-    juce::TextButton bButton_{"B"};
-    juce::TextButton copyAtoB_{"Copy A to B"};
-    juce::TextButton copyBtoA_{"Copy B to A"};
+    PopupTextButton undoButton_{"Undo"};
+    PopupTextButton redoButton_{"Redo"};
+    PopupTextButton aButton_{"A"};
+    PopupTextButton bButton_{"B"};
+    PopupTextButton copyAtoB_{"Copy A to B"};
+    PopupTextButton copyBtoA_{"Copy B to A"};
     PopupTextButton bypassButton_{"Bypass"};
     DropdownButton presetButton_{"Presets"};
-    juce::TextButton previousPreset_{"<"};
-    juce::TextButton nextPreset_{">"};
+    PopupTextButton previousPreset_{"<"};
+    PopupTextButton nextPreset_{">"};
     std::unique_ptr<MidiCcButtonAttachment> bypassAttachment_;
 };
 

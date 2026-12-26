@@ -1272,6 +1272,9 @@ int main(int argc, char** argv) {
         auto* rename = button("Rename");
         auto* remove = button("Delete");
         require(search != nullptr && nameField != nullptr && list != nullptr, "the browser has a search field, a name field and a list");
+        require(search->getJustificationType() == juce::Justification::centredLeft
+                    && nameField->getJustificationType() == juce::Justification::centredLeft,
+                "the browser's search and name fields are vertically centered");
         require(search->getTooltip().isNotEmpty() && nameField->getTooltip().isNotEmpty() && save->getTooltip().isNotEmpty()
                     && rename->getTooltip().isNotEmpty() && remove->getTooltip().isNotEmpty()
                     && button("Favorite")->getTooltip().isNotEmpty(),

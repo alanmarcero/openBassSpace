@@ -134,6 +134,9 @@ void BassSpaceTheme::drawButtonText(juce::Graphics& g, juce::TextButton& button,
 }
 
 void FineSlider::mouseDown(const juce::MouseEvent& e) {
+    if (dynamic_cast<const juce::TextEditor*>(e.originalComponent) != nullptr) {
+        return;
+    }
     if (e.mods.isPopupMenu() || e.mods.isAltDown()) {
         if (onPopupMenu) {
             onPopupMenu();
@@ -150,7 +153,7 @@ void FineSlider::mouseDown(const juce::MouseEvent& e) {
 
 // Shift scales each mouse step, so a Shift change mid-drag does not jump the value.
 void FineSlider::mouseDrag(const juce::MouseEvent& e) {
-    if (e.mods.isPopupMenu() || e.mods.isAltDown()) return;
+    if (e.eventComponent != this || e.mods.isPopupMenu() || e.mods.isAltDown()) return;
     const float speed = e.mods.isShiftDown() ? 0.1f : 1.0f;
     dragPosition_ += (e.position - lastMouse_) * speed;
     lastMouse_ = e.position;
@@ -158,10 +161,12 @@ void FineSlider::mouseDrag(const juce::MouseEvent& e) {
 }
 
 void FineSlider::mouseUp(const juce::MouseEvent& e) {
+    if (e.eventComponent != this) return;
     if (!(e.mods.isPopupMenu() || e.mods.isAltDown())) juce::Slider::mouseUp(e);
 }
 
 void FineSlider::mouseDoubleClick(const juce::MouseEvent& e) {
+    if (e.eventComponent != this) return;
     if (!(e.mods.isPopupMenu() || e.mods.isAltDown())) juce::Slider::mouseDoubleClick(e);
 }
 
@@ -395,9 +400,23 @@ BassSpaceEditor::~BassSpaceEditor() {
     setLookAndFeel(nullptr);
 }
 
+juce::String BassSpaceEditor::getTooltip() {
+    const auto pos = getMouseXYRelative();
+    if (ringArea_.contains(pos)) {
+        return "Dual-band stereo field display. Short thick wings show bass width below the crossover; long thin wings show upper-band width.";
+    }
+    if (meterArea_.contains(pos)) {
+        return "Stereo phase correlation (-1 out of phase to +1 mono) for the full output and the bass band below the crossover.";
+    }
+    return {};
+}
+
 bool BassSpaceEditor::keyPressed(const juce::KeyPress& key) {
     if (key.isKeyCode(juce::KeyPress::escapeKey) && presetBrowser_.isVisible()) {
         return presetBrowser_.keyPressed(key);
+    }
+    if (dynamic_cast<juce::TextEditor*>(juce::Component::getCurrentlyFocusedComponent()) != nullptr) {
+        return false;
     }
 
     const auto code = key.getKeyCode();
@@ -535,9 +554,18 @@ void BassSpaceEditor::showParamLockMenu(const juce::String& paramId, juce::Compo
     }
 
     const bool locked = processor_.isParamLocked(paramId);
+    const auto* sliderTarget = dynamic_cast<const juce::Slider*>(&target);
+    const bool canEnterValue = sliderTarget != nullptr
+        && sliderTarget->getTextBoxPosition() != juce::Slider::NoTextBox
+        && sliderTarget->isTextBoxEditable();
     juce::PopupMenu menu;
     menu.setLookAndFeel(&theme_);
     menu.addItem(1, "Lock Param", true, locked);
+    menu.addItem(2, "Reset to Default");
+    if (canEnterValue) {
+        menu.addItem(3, "Enter Value...");
+    }
+    menu.addSeparator();
 
     juce::PopupMenu cc;
     processor_.midiCc.addMenuItems(cc, paramId);
@@ -549,14 +577,33 @@ void BassSpaceEditor::showParamLockMenu(const juce::String& paramId, juce::Compo
     menu.addSubMenu("Value", valueMenu);
 
     juce::Component::SafePointer<BassSpaceEditor> safeThis(this);
+    juce::Component::SafePointer<juce::Component> safeTarget(&target);
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&target),
-                       [safeThis, paramId, values = std::move(valueItems)](int result) {
-                           if (safeThis == nullptr) {
+                       [safeThis, safeTarget, paramId, values = std::move(valueItems)](int result) {
+                           if (safeThis == nullptr || result == 0) {
                                return;
                            }
                            if (result == 1) {
                                safeThis->processor_.setParamLocked(paramId, !safeThis->processor_.isParamLocked(paramId));
                                safeThis->refreshDisplay();
+                               return;
+                           }
+                           if (result == 2) {
+                               if (auto* p = safeThis->processor_.parameters.getParameter(paramId)) {
+                                   safeThis->processor_.midiCc.clearOverride(paramId);
+                                   p->beginChangeGesture();
+                                   p->setValueNotifyingHost(p->getDefaultValue());
+                                   p->endChangeGesture();
+                                   safeThis->refreshDisplay();
+                               }
+                               return;
+                           }
+                           if (result == 3) {
+                               if (auto* slider = dynamic_cast<juce::Slider*>(safeTarget.getComponent());
+                                   slider != nullptr && slider->getTextBoxPosition() != juce::Slider::NoTextBox
+                                   && slider->isTextBoxEditable()) {
+                                   slider->showTextBox();
+                               }
                                return;
                            }
                            if (safeThis->processor_.midiCc.applyMenuItem(paramId, result)

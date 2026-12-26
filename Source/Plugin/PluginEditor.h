@@ -37,7 +37,9 @@ private:
     juce::Point<float> dragPosition_;
 };
 
-class BassSpaceEditor final : public juce::AudioProcessorEditor, private juce::Timer {
+class BassSpaceEditor final : public juce::AudioProcessorEditor,
+                              public juce::TooltipClient,
+                              private juce::Timer {
 public:
     explicit BassSpaceEditor(BassSpaceProcessor&);
     ~BassSpaceEditor() override;
@@ -45,6 +47,7 @@ public:
     void paint(juce::Graphics&) override;
     void resized() override;
     bool keyPressed(const juce::KeyPress& key) override;
+    juce::String getTooltip() override;
 
     // Reads the processor and repaints only the areas whose content changed.
     void refreshDisplay();
