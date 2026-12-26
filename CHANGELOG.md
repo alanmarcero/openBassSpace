@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.8.6
+
+- Prevented `FineSlider` child readout clicks from starting unwanted knob drags, trimmed preset `DropdownButton` text clear of the chevron at minimum `720x520` width, and added meter tooltips.
+
 ## v2.8.5
 
 - Solo bass in Side-only split plays the bass at its level in the mix. It added the mono makeup that the Side-only output leaves out: 3 dB with equal Mid and Side bass at 0% Bass width, and up to 6 dB. The README says the makeup is off in Side-only split.
