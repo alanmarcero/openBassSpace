@@ -103,18 +103,27 @@ class DropdownButton final : public PopupTextButton {
 public:
     using PopupTextButton::PopupTextButton;
 
-    void paint(juce::Graphics& g) override {
-        juce::TextButton::paint(g);
-        const auto colour = findColour(getToggleState() ? juce::TextButton::textColourOnId
-                                                        : juce::TextButton::textColourOffId)
-                                .withMultipliedAlpha(isEnabled() ? 0.85f : 0.6f);
-        const float cx = static_cast<float>(getWidth()) - 14.0f;
+    void paintButton(juce::Graphics& g, bool shouldDrawButtonAsHighlighted, bool shouldDrawButtonAsDown) override {
+        auto& lf = getLookAndFeel();
+        lf.drawButtonBackground(g, *this,
+                                findColour(getToggleState() ? juce::TextButton::buttonOnColourId
+                                                            : juce::TextButton::buttonColourId),
+                                shouldDrawButtonAsHighlighted, shouldDrawButtonAsDown);
+        const auto textColour = findColour(getToggleState() ? juce::TextButton::textColourOnId
+                                                            : juce::TextButton::textColourOffId)
+                                    .withMultipliedAlpha(isEnabled() ? 1.0f : 0.5f);
+        g.setColour(textColour);
+        g.setFont(lf.getTextButtonFont(*this, getHeight()));
+        g.drawFittedText(getButtonText(), getLocalBounds().withTrimmedLeft(8).withTrimmedRight(24),
+                         juce::Justification::centred, 1, 0.88f);
+
+        const float cx = static_cast<float>(getWidth()) - 13.0f;
         const float cy = static_cast<float>(getHeight()) * 0.5f;
         juce::Path chevron;
         chevron.startNewSubPath(cx - 4.0f, cy - 2.0f);
         chevron.lineTo(cx, cy + 2.5f);
         chevron.lineTo(cx + 4.0f, cy - 2.0f);
-        g.setColour(colour);
+        g.setColour(textColour.withMultipliedAlpha(0.85f));
         g.strokePath(chevron, juce::PathStrokeType(1.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     }
 };

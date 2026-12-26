@@ -402,20 +402,25 @@ void SuiteStrip::paint(juce::Graphics& g) {
 
 void SuiteStrip::resized() {
     auto row = getLocalBounds().reduced(4, 2);
-    undoButton_.setBounds(row.removeFromLeft(56));
-    row.removeFromLeft(4);
-    redoButton_.setBounds(row.removeFromLeft(56));
-    row.removeFromLeft(8);
+    const bool compact = getWidth() < 760;
+    const int gap = compact ? 4 : 8;
+    const int undoW = compact ? 50 : 56;
+    const int copyW = compact ? 82 : 92;
+    const int bypassW = compact ? 62 : 68;
+    undoButton_.setBounds(row.removeFromLeft(undoW));
+    row.removeFromLeft(compact ? 3 : 4);
+    redoButton_.setBounds(row.removeFromLeft(undoW));
+    row.removeFromLeft(gap);
     aButton_.setBounds(row.removeFromLeft(40));
     row.removeFromLeft(3);
     bButton_.setBounds(row.removeFromLeft(40));
-    row.removeFromLeft(4);
-    copyAtoB_.setBounds(row.removeFromLeft(92));
+    row.removeFromLeft(compact ? 3 : 4);
+    copyAtoB_.setBounds(row.removeFromLeft(copyW));
     row.removeFromLeft(3);
-    copyBtoA_.setBounds(row.removeFromLeft(92));
-    row.removeFromLeft(8);
-    bypassButton_.setBounds(row.removeFromLeft(68));
-    row.removeFromLeft(8);
+    copyBtoA_.setBounds(row.removeFromLeft(copyW));
+    row.removeFromLeft(gap);
+    bypassButton_.setBounds(row.removeFromLeft(bypassW));
+    row.removeFromLeft(gap);
     previousPreset_.setBounds(row.removeFromLeft(40));
     row.removeFromLeft(4);
     nextPreset_.setBounds(row.removeFromRight(40));

@@ -465,6 +465,12 @@ int main(int argc, char** argv) {
     require(findById(*editor, "compareA")->getTitle() == "Slot A" && findById(*editor, "copyAtoB")->getTitle() == "Copy A to B",
             "abbreviated buttons have spoken titles");
     checkLayout(*editor, "default size");
+    editor->setSize(BassSpaceProcessor::minEditorWidth, BassSpaceProcessor::minEditorHeight);
+    pump();
+    checkLayout(*editor, "minimum size");
+    require(presetButton->getWidth() >= 150, "minimum size keeps preset dropdown wide enough to clear its chevron");
+    editor->setSize(BassSpaceProcessor::defaultEditorWidth, BassSpaceProcessor::defaultEditorHeight);
+    pump();
     presetButton->triggerClick();
     pump();
     auto* browser = findById(*editor, "presetBrowser");
