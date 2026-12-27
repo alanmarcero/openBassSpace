@@ -19,6 +19,7 @@ constexpr int kNameHeight = 16;
 constexpr int kValueHeight = 20;
 constexpr int kKnobMargin = 6;
 constexpr int kButtonHeight = 36;
+constexpr int kVersionRightMargin = 26;
 
 juce::Colour widthColour(float percent) {
     if (percent < 10.0f) {
@@ -673,10 +674,6 @@ void BassSpaceEditor::paintBackground(juce::Graphics& g) const {
     g.setColour(kAccentMint);
     g.drawText("SUB STEREO FIELD SHAPER", badgeArea_, juce::Justification::centred);
 
-    g.setFont(juce::FontOptions(13.5f, juce::Font::bold));
-    g.setColour(kTextWhite.withAlpha(0.82f));
-    g.drawText("v" JucePlugin_VersionString, headerArea_, juce::Justification::centredRight);
-
     const auto centerArea = fieldArea_.toFloat();
     g.setColour(kPanel);
     g.fillRoundedRectangle(centerArea, 5.0f);
@@ -825,6 +822,9 @@ void BassSpaceEditor::paint(juce::Graphics& g) {
     g.setFont(juce::FontOptions(12.0f));
     g.setColour(kTextWhite.withAlpha(0.78f));
     g.drawText(footerText_, footerArea_, juce::Justification::centred);
+    g.drawText("v" JucePlugin_VersionString,
+               footerArea_.withRight(getWidth() - kVersionRightMargin),
+               juce::Justification::centredRight);
 }
 
 void BassSpaceEditor::resized() {

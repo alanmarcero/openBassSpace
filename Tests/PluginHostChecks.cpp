@@ -7,6 +7,7 @@
 #include <functional>
 #include <iostream>
 #include <limits>
+#include <ranges>
 
 static void require(bool b, const char* message) {
     if (!b) {
@@ -1465,6 +1466,35 @@ int main(int argc, char** argv) {
             require(std::abs(recalledParams[i]->getValue() - lockedValues[i]) > 0.25f,
                     "unlocked parameter updates on preset load");
         }
+    }
+
+    {
+        BassSpaceProcessor footerCheck;
+        footerCheck.parameters.getParameter("slope")->setValueNotifyingHost(1.0f);
+        footerCheck.parameters.getParameter("elliptical")->setValueNotifyingHost(1.0f);
+        BassSpaceEditor footerEditor(footerCheck);
+        footerEditor.setSize(BassSpaceProcessor::minEditorWidth, BassSpaceProcessor::minEditorHeight);
+        footerEditor.refreshDisplay();
+        const int width = footerEditor.getWidth();
+        const int height = footerEditor.getHeight();
+        const auto hasBrightPixel = [&footerEditor](juce::Rectangle<int> bounds) {
+            const auto image = footerEditor.createComponentSnapshot(bounds);
+            const int pixelCount = image.getWidth() * image.getHeight();
+            const auto indices = std::views::iota(0, pixelCount);
+            return std::ranges::any_of(indices, [&image](int index) {
+                const int x = index % image.getWidth();
+                const int y = index / image.getWidth();
+                return image.getPixelAt(x, y).getBrightness() > 0.45f;
+            });
+        };
+        require(!hasBrightPixel({ width - 90, 8, 78, 32 }),
+                "top-right header no longer draws the version label");
+        require(hasBrightPixel({ width - 96, height - 26, 72, 18 }),
+                "bottom-right footer draws the version label clear of the 24 px right margin");
+        require(!hasBrightPixel({ width - 24, height - 26, 6, 18 }),
+                "bottom-right version label stays at least 24 px from the right edge, clear of the 18x18 resize grip");
+        require(!hasBrightPixel({ width - 140, height - 26, 36, 18 }),
+                "bottom-right version label stays clear of the centered footer status text at minimum width");
     }
 
     std::cout << "openBassSpace v" << JucePlugin_VersionString

@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.8.7
+
+- Moved the editor version label from the top-right header to the bottom-right footer, clear of the footer status text and window resize grip.
+
 ## v2.8.6
 
 - Prevented `FineSlider` child readout clicks from starting unwanted knob drags, trimmed preset `DropdownButton` text clear of the chevron at minimum `720x520` width, and added meter tooltips.
