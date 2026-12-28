@@ -2,7 +2,7 @@
 
 Dual-band stereo field shaper and bass mono-maker audio plugin. Splits incoming audio at an adjustable Linkwitz-Riley crossover so low frequencies can be centered or driven while the upper band is widened, tilted, or decorrelated independently.
 
-[Download latest release](https://github.com/alanmarcero/openBassSpace/releases/latest) | [Install with OpenVST Manager](https://github.com/alanmarcero/alan-m-OpenVSTManager-releases/releases/latest) | [All plugins](https://alanmarcero.com/plugins)
+[Download latest release](https://github.com/alanmarcero/openBassSpace/releases/latest) | [Install with OpenVST Manager](https://github.com/alanmarcero/alan-m-OpenVSTManager/releases/latest) | [All plugins](https://alanmarcero.com/plugins)
 
 ![openBassSpace](docs/screenshots/preview.png)
 
@@ -36,7 +36,7 @@ Additional editor and session features:
 
 ## Installation
 
-Recommended: install and keep the plugin updated with [OpenVST Manager](https://github.com/alanmarcero/alan-m-OpenVSTManager-releases/releases/latest).
+Recommended: install and keep the plugin updated with [OpenVST Manager](https://github.com/alanmarcero/alan-m-OpenVSTManager/releases/latest).
 
 Manual install (Windows x64):
 
