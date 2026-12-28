@@ -2,7 +2,7 @@
 
 Dual-band stereo field shaper and bass mono-maker audio plugin. Splits incoming audio at an adjustable Linkwitz-Riley crossover so low frequencies can be centered or driven while the upper band is widened, tilted, or decorrelated independently.
 
-[Download latest release](https://github.com/alanmarcero/openBassSpace-releases/releases/latest) | [Install with OpenVST Manager](https://github.com/alanmarcero/alan-m-OpenVSTManager-releases/releases/latest) | [All plugins](https://alanmarcero.com/plugins)
+[Download latest release](https://github.com/alanmarcero/openBassSpace/releases/latest) | [Install with OpenVST Manager](https://github.com/alanmarcero/alan-m-OpenVSTManager-releases/releases/latest) | [All plugins](https://alanmarcero.com/plugins)
 
 ![openBassSpace](docs/screenshots/preview.png)
 
@@ -33,6 +33,22 @@ Additional editor and session features:
 - Undo and redo (Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z, Ctrl+Y) plus A/B compare slots with independent undo histories and copy actions.
 - Right-click (or Alt-click) any parameter control to assign MIDI CC 0-127, pick or enter exact values, or toggle Lock Param so the parameter stays unchanged across preset loads.
 - Resizable editor window (minimum 720x520) with session-saved dimensions.
+
+## Installation
+
+Recommended: install and keep the plugin updated with [OpenVST Manager](https://github.com/alanmarcero/alan-m-OpenVSTManager-releases/releases/latest).
+
+Manual install (Windows x64):
+
+1. Download `openBassSpace-VST3-Windows.zip` from the [latest release](https://github.com/alanmarcero/openBassSpace/releases/latest) (an identical legacy alias `openMaster-VST3-Windows.zip` is also attached for older setups).
+2. Extract `openBassSpace.vst3` into `C:\Program Files\Common Files\VST3`.
+3. Rescan plugins in your DAW.
+
+Standard plugin folders on other platforms (when using custom builds):
+
+- macOS VST3: `~/Library/Audio/Plug-Ins/VST3` or `/Library/Audio/Plug-Ins/VST3`
+- macOS AU: `~/Library/Audio/Plug-Ins/Components` or `/Library/Audio/Plug-Ins/Components`
+- Linux VST3: `~/.vst3`
 
 ## Formats and platforms
 
