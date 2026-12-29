@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.8.8
+
+- Package Standalone alongside VST3/AU across Windows, macOS Universal, and Linux release archives.
+
 ## v2.8.7
 
 - Moved the editor version label from the top-right header to the bottom-right footer, clear of the footer status text and window resize grip.

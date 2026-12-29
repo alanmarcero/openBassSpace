@@ -14,7 +14,6 @@ concurrency:
 
 jobs:
   macos:
-    if: false
     runs-on: macos-15
     permissions:
       contents: write
@@ -33,7 +32,10 @@ jobs:
         run: ctest --test-dir build --output-on-failure
 
       - name: Sign ad hoc
-        run: codesign --force --deep --sign - "$BUNDLE"
+        run: |
+          codesign --force --deep --sign - "$BUNDLE"
+          codesign --force --deep --sign - "build/openBassSpace_artefacts/Release/AU/openBassSpace.component"
+          codesign --force --deep --sign - "build/openBassSpace_artefacts/Release/Standalone/openBassSpace.app"
 
       - name: Validate with pluginval
         run: |
@@ -46,8 +48,10 @@ jobs:
         run: |
           mkdir -p dist
           ditto "$BUNDLE" "dist/$(basename "$BUNDLE")"
+          ditto "build/openBassSpace_artefacts/Release/AU/openBassSpace.component" "dist/openBassSpace.component"
+          ditto "build/openBassSpace_artefacts/Release/Standalone/openBassSpace.app" "dist/openBassSpace.app"
           python3 scripts/package_notices.py dist
-          ditto -c -k dist openBassSpace-VST3-macOS.zip
+          ditto -c -k dist openBassSpace-macOS-universal.zip
 
       - name: Upload package to source release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -57,7 +61,7 @@ jobs:
         run: |
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --notes "CI build artifacts" || true
           for attempt in 1 2 3; do
-            gh release upload "$TAG" openBassSpace-VST3-macOS.zip --clobber && exit 0
+            gh release upload "$TAG" openBassSpace-macOS-universal.zip --clobber && exit 0
             sleep 2
           done
           exit 1
@@ -100,9 +104,10 @@ jobs:
         run: |
           New-Item -ItemType Directory -Path dist | Out-Null
           Copy-Item -Recurse "$env:BUNDLE" dist/
+          Copy-Item "build/openBassSpace_artefacts/Release/Standalone/openBassSpace.exe" dist/
           python scripts/package_notices.py dist
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Compress-Archive -Path dist/* -DestinationPath openBassSpace-VST3-Windows.zip
+          Compress-Archive -Path dist/* -DestinationPath openBassSpace-Windows-x64.zip
 
       - name: Upload package to source release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -113,7 +118,56 @@ jobs:
         run: |
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --notes "CI build artifacts" || true
           for attempt in 1 2 3; do
-            gh release upload "$TAG" openBassSpace-VST3-Windows.zip --clobber && exit 0
+            gh release upload "$TAG" openBassSpace-Windows-x64.zip --clobber && exit 0
+            sleep 2
+          done
+          exit 1
+
+  linux:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            zip xvfb xauth build-essential pkg-config \
+            libasound2-dev libjack-jackd2-dev libfontconfig1-dev libfreetype6-dev libgtk-3-dev \
+            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev \
+            libxinerama-dev libxrandr-dev libxrender-dev \
+            libgl1-mesa-dev libglu1-mesa-dev mesa-common-dev
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Unit tests
+        run: xvfb-run -a ctest --test-dir build --output-on-failure
+
+      - name: Package
+        run: |
+          ARTEFACTS="build/openBassSpace_artefacts/Release"
+          [ -d "$ARTEFACTS" ] || ARTEFACTS="build/openBassSpace_artefacts"
+          mkdir -p dist
+          cp -R "$ARTEFACTS/VST3/openBassSpace.vst3" dist/
+          cp "$ARTEFACTS/Standalone/openBassSpace" dist/
+          python3 scripts/package_notices.py dist
+          (cd dist && zip -qr ../openBassSpace-Linux-x64.zip .)
+
+      - name: Upload package to source release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --notes "CI build artifacts" || true
+          for attempt in 1 2 3; do
+            gh release upload "$TAG" openBassSpace-Linux-x64.zip --clobber && exit 0
             sleep 2
           done
           exit 1
