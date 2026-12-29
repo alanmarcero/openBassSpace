@@ -82,4 +82,4 @@ CMake options: `-DOBS_BUILD_PLUGIN=OFF` builds only the core DSP library and uni
 
 ## License
 
-GNU Affero General Public License v3.0 (AGPL-3.0). See [LICENSE](LICENSE). JUCE remains under its own license.
+GNU Affero General Public License v3.0 (AGPL-3.0). See [LICENSE](LICENSE) and [THIRD_PARTY.md](THIRD_PARTY.md). JUCE remains under its own license.
